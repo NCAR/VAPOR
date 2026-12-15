@@ -1,6 +1,5 @@
 anchors:
   - &srcLibs          "2024-Sept-src"
-  - &macOSx86Libs     "2024-Sept-macOSx86"
   - &appleSiliconLibs "2024-Sept-appleSilicon"
   - &u20Libs          "2025-July-Ubuntu20"
 
@@ -190,31 +189,9 @@ jobs:
           paths:
             - installers
 
-  build_macOSx86_installer:
-    macos:
-      xcode: "14.3.1"
-    resource_class: m4pro.large
-    steps:
-      - checkout
-      - get_libraries:
-          fileName: *macOSx86Libs
-          sudo: sudo
-      - get_macos_dependencies
-      - build_vapor:
-          beforeCompile: export PATH=/opt/local/bin:$PATH; softwareupdate --install-rosetta --agree-to-license
-          compileArgs: |
-            -DCMAKE_BUILD_TYPE:String=Release \
-            -DDIST_INSTALLER:string=ON \
-            -DUSE_OMP=ON \
-            -DCPACK_BINARY_DRAGNDROP=ON \
-            -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang \
-            -DCMAKE_OSX_ARCHITECTURES=x86_64  \
-            -DTHIRD_PARTY_DIR=/usr/local/VAPOR-Deps/current \
-          moveToCommand: ${f/Darwin/macOSx86}
-
   build_appleSilicon_installer:
     macos:
-      xcode: "14.3.1"
+      xcode: "16.4.0"
     resource_class: m4pro.large
     steps:
       - checkout
@@ -455,16 +432,13 @@ jobs:
             a="AppImage:  "
             sha=`shasum -a 256 VAPOR*.AppImage`
             linuxSha=$a$sha$endl
-            os="OSX:       "
-            sha=`shasum -a 256 VAPOR*x86*.dmg`
-            osxSha=$os$sha$endl
             os="AppleSilicon:       "
             sha=`shasum -a 256 VAPOR*AppleSilicon*.dmg`
             siliconSha=$os$sha$endl
             os="Windows:   "
             sha=`shasum -a 256 VAPOR*.exe`
             winSha=$os$sha$endl
-            shaMessage="$title$linuxSha$osxSha$siliconSha$winSha"
+            shaMessage="$title$linuxSha$siliconSha$winSha"
             date=`date +"%d_%m_%y"`
             echo "$shaMessage"
             echo "$shaMessage" > "/tmp/workspace/installers/sha256.txt" 
@@ -508,60 +482,6 @@ jobs:
       
       - store_artifacts:
           path: /usr/local/VAPOR-Deps/2023-Sept-Ubuntu.tar.xz
-
-  build_macOSx86_libs:
-    macos:
-      xcode: "13.4.1"
-
-    resource_class: macos.x86.medium.gen2
-
-    steps:
-      - checkout
-
-      - run:
-          name: Get MacPorts
-          command: |
-            curl -k -O https://distfiles.macports.org/MacPorts/MacPorts-2.7.1.tar.bz2
-            tar xf MacPorts-2.7.1.tar.bz2
-            cd MacPorts-2.7.1/
-            ./configure
-            make -j6
-            sudo make install
-
-      - run:
-          name: Get clang13
-          command: |
-            sudo /opt/local/bin/port selfupdate
-            (sudo yes || true) | sudo /opt/local/bin/port install clang-13
-            sudo /opt/local/bin/port select --set clang mp-clang-13
-            /opt/local/bin/clang++ -v > clangVersion.txt
-          no_output_timeout: 30m
-
-      - get_libraries:
-          fileName: *srcLibs
-          sudo: sudo
-
-      - run:
-          name: build libraries
-          command: |
-            chmod 777 /Users/distiller/project/scripts/build3rdParty.sh
-            /Users/distiller/project/scripts/build3rdParty.sh -o macOSx86
-
-      - build_vapor:
-          beforeCompile: export PATH=/opt/local/bin:$PATH; softwareupdate --install-rosetta --agree-to-license; sudo port select --set clang mp-clang-13
-          compileArgs: |
-            -DCPACK_BINARY_DRAGNDROP=ON \
-            -DCMAKE_CXX_COMPILER=clang++ \
-            -DCMAKE_C_COMPILER=clang \
-            -DMACOS_BUILD_ARM64=OFF \
-            -DCMAKE_OSX_ARCHITECTURES=x86_64 \
-          moveToCommand: ${f/Darwin/macOSx86}
-
-      - store_artifacts:
-          path: /tmp/workspace/installers
-      
-      - store_artifacts:
-          path: /usr/local/VAPOR-Deps
 
   build_AppleSilicon_libs:
     macos:
@@ -644,11 +564,9 @@ workflows:
       - build_win10_installer
       # - build_macOS_installers
       # - build_appleSilicon_installer
-      # - build_macOSx86_installer
       - build_linux_installer
       #- build_suse_installer
       #- build_ubuntu20_libs
-      # - build_macOSx86_libs
       #- build_AppleSilicon_libs
       #- build_suse_libs
       # - build_windows_libs
@@ -657,7 +575,6 @@ workflows:
       #    requires:
       #      - build_win10_installer
       #      - build_appleSilicon_installer
-      #      - build_macOSx86_installer
       #      - build_linux_installer
   weekly:
       triggers:
@@ -669,7 +586,6 @@ workflows:
       jobs:
         - build_linux_installer
         - build_appleSilicon_installer
-        - build_macOSx86_installer
         - build_win10_installer
         #- build_macOS_installers
         #- build_python_api_ubuntu
@@ -678,7 +594,6 @@ workflows:
             requires:
               - build_linux_installer
               - build_appleSilicon_installer
-              - build_macOSx86_installer
               - build_win10_installer
               #- build_macOS_installers
               #- build_python_api_ubuntu
