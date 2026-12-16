@@ -579,7 +579,7 @@ workflows:
   weekly:
       triggers:
         - schedule:
-             cron: "30 17 * * 1" #Time is GMT
+             cron: "57 18 * * 3" #Time is GMT
              filters:
                branches:
                  only: main
