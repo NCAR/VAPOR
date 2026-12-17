@@ -402,7 +402,8 @@ jobs:
 
   release_weekly_installers:
     macos:
-      xcode: "14.3.1"
+      xcode: "16.4.0"
+    resource_class: m4pro.medium
     steps:
       - checkout
       - *attach_workspace
@@ -579,7 +580,7 @@ workflows:
   weekly:
       triggers:
         - schedule:
-             cron: "2 22 * * 3" #Time is GMT
+             cron: "42 18 * * 4" #Time is GMT
              filters:
                branches:
                  only: main
